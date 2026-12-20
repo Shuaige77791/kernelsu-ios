@@ -9,10 +9,11 @@ struct SuperUserApp: Identifiable {
     let symbol: String
     let color: Color
     var granted: Bool
+    var custom: Bool = false
 
     static let mock: [SuperUserApp] = [
         SuperUserApp(name: "Termux", package: "com.termux", symbol: "terminal.fill", color: Color(red: 0.12, green: 0.12, blue: 0.12), granted: true),
-        SuperUserApp(name: "MT管理器", package: "bin.mt.plus", symbol: "folder.fill", color: Color(red: 0.20, green: 0.47, blue: 0.87), granted: true),
+        SuperUserApp(name: "MT管理器", package: "bin.mt.plus", symbol: "folder.fill", color: Color(red: 0.20, green: 0.47, blue: 0.87), granted: true, custom: true),
         SuperUserApp(name: "网易云音乐", package: "com.netease.cloudmusic", symbol: "music.note", color: Color(red: 0.86, green: 0.16, blue: 0.18), granted: false),
         SuperUserApp(name: "微信", package: "com.tencent.mm", symbol: "message.fill", color: Color(red: 0.13, green: 0.72, blue: 0.30), granted: false),
         SuperUserApp(name: "蛋仔派对", package: "com.netease.party", symbol: "gamecontroller.fill", color: Color(red: 0.98, green: 0.56, blue: 0.14), granted: false),

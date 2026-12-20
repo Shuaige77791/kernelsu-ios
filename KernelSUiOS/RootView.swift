@@ -24,9 +24,9 @@ struct RootView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            KSUBottomBar(selection: $selection)
+            MiuixTabBar(selection: $selection)
         }
-        .background(KSU.background.ignoresSafeArea())
+        .background(KSU.surface.ignoresSafeArea())
         .preferredColorScheme(preferredScheme)
         .tint(KSU.primary)
     }

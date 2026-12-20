@@ -1,41 +1,56 @@
 import SwiftUI
 import UIKit
 
-/// Material 3 style palette adapted for iOS.
+/// Miuix (HyperOS-style) palette taken from compose-miuix-ui/miuix default light/dark
+/// color schemes, plus KernelSU's static status/notice card colors.
 enum KSU {
-    static func dyn(_ light: UInt32, _ dark: UInt32) -> Color {
+    static func dyn(_ light: UInt32, _ dark: UInt32, lightAlpha: Double = 1, darkAlpha: Double = 1) -> Color {
         Color(UIColor { trait in
-            let hex = trait.userInterfaceStyle == .dark ? dark : light
+            let isDark = trait.userInterfaceStyle == .dark
+            let hex = isDark ? dark : light
+            let alpha = isDark ? darkAlpha : lightAlpha
             return UIColor(
                 red: CGFloat((hex >> 16) & 0xFF) / 255.0,
                 green: CGFloat((hex >> 8) & 0xFF) / 255.0,
                 blue: CGFloat(hex & 0xFF) / 255.0,
-                alpha: 1.0
+                alpha: CGFloat(alpha)
             )
         })
     }
 
-    static let primary = dyn(0x6750A4, 0xD0BCFF)
-    static let onPrimary = dyn(0xFFFFFF, 0x381E72)
-    static let primaryContainer = dyn(0xEADDFF, 0x4F378B)
-    static let onPrimaryContainer = dyn(0x21005D, 0xEADDFF)
-    static let secondaryContainer = dyn(0xE8DEF8, 0x4A4458)
-    static let onSecondaryContainer = dyn(0x1D192B, 0xE8DEF8)
-    static let tertiaryContainer = dyn(0xFFD8E4, 0x633B48)
-    static let onTertiaryContainer = dyn(0x31111D, 0xFFD8E4)
-    static let error = dyn(0xB3261E, 0xF2B8B5)
-    static let onError = dyn(0xFFFFFF, 0x601410)
-    static let errorContainer = dyn(0xF9DEDC, 0x8C1D18)
-    static let onErrorContainer = dyn(0x410E0B, 0xF9DEDC)
-    static let background = dyn(0xFEF7FF, 0x141218)
-    static let onBackground = dyn(0x1D1B20, 0xE6E0E9)
-    static let surface = dyn(0xFEF7FF, 0x141218)
-    static let onSurface = dyn(0x1D1B20, 0xE6E0E9)
-    static let surfaceContainerLow = dyn(0xF7F2FA, 0x1D1B20)
-    static let surfaceContainer = dyn(0xF3EDF7, 0x211F26)
-    static let surfaceContainerHigh = dyn(0xECE6F0, 0x2B2930)
-    static let surfaceVariant = dyn(0xE7E0EC, 0x49454F)
-    static let onSurfaceVariant = dyn(0x49454F, 0xCAC4D0)
-    static let outline = dyn(0x79747E, 0x938F99)
-    static let outlineVariant = dyn(0xCAC4D0, 0x49454F)
+    // MARK: Accent & containers
+    static let primary = dyn(0x3482FF, 0x277AF7)
+    static let onPrimary = Color.white
+    static let primaryContainer = dyn(0x5D9BFF, 0x338FE4)
+    static let tertiaryContainer = dyn(0xEAF2FF, 0x2B3B54)
+    static let onTertiaryContainer = dyn(0x3482FF, 0x4788FF)
+    static let error = dyn(0xE94634, 0xF12522)
+    static let errorContainer = dyn(0xFDF6F4, 0x2E0603)
+    static let onErrorContainer = dyn(0x410002, 0xFFDAD6)
+    static let secondaryContainer = dyn(0xF0F0F0, 0x434343)
+    static let onSecondaryContainer = dyn(0xA9A9A9, 0x8E8E8E)
+
+    // MARK: Page & cards
+    static let surface = dyn(0xF7F7F7, 0x000000)              // page background
+    static let surfaceContainer = dyn(0xFFFFFF, 0x242424)    // card background
+    static let surfaceContainerHigh = dyn(0xF0F0F0, 0x292929)
+    static let surfaceContainerHighest = dyn(0xE8E8E8, 0x2D2D2D)
+
+    static let onSurface = dyn(0x000000, 0xF2F2F2)
+    static let onSurfaceSecondary = dyn(0x000000, 0xFFFFFF, lightAlpha: 0.80, darkAlpha: 0.80)
+    static let onSurfaceVariantSummary = dyn(0x000000, 0xFFFFFF, lightAlpha: 0.60, darkAlpha: 0.50)
+    static let onSurfaceVariantActions = dyn(0x000000, 0xFFFFFF, lightAlpha: 0.40, darkAlpha: 0.40)
+    static let outline = dyn(0xD9D9D9, 0x404040)
+    static let dividerLine = dyn(0xE0E0E0, 0x393939)
+
+    // MARK: KernelSU static cards
+    static let statusCard = dyn(0xDFFAE4, 0x1A3825)
+    static let statusCheck = dyn(0x36D167, 0x36D167)
+    static let noticeBackground = dyn(0xFFF0DB, 0x3E2F1B)
+    static let noticeText = dyn(0xF5A623, 0xF5A623)
+
+    // MARK: Glass effect (top bar buttons / floating navigation bar)
+    static let glassFill = dyn(0xFFFFFF, 0xFFFFFF, lightAlpha: 0.60, darkAlpha: 0.10)
+    static let glassStrong = dyn(0xFFFFFF, 0x1F1F1F, lightAlpha: 0.80, darkAlpha: 0.72)
+    static let glassStroke = dyn(0xFFFFFF, 0xFFFFFF, lightAlpha: 0.80, darkAlpha: 0.14)
 }

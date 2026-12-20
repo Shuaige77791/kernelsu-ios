@@ -14,7 +14,16 @@ struct SulogView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(spacing: 12) {
+                MiuixNavHeader("SU 日志") {
+                    Button("清空") {
+                        entries = []
+                    }
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(KSU.primary)
+                    .buttonStyle(.plain)
+                }
+
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(filters.indices, id: \.self) { index in
@@ -22,11 +31,11 @@ struct SulogView: View {
                                 filterIndex = index
                             } label: {
                                 Text(filters[index])
-                                    .font(.footnote.weight(.semibold))
-                                    .foregroundStyle(filterIndex == index ? KSU.onPrimary : KSU.onSurfaceVariant)
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(filterIndex == index ? Color.white : KSU.onSurface)
                                     .padding(.horizontal, 14)
                                     .padding(.vertical, 8)
-                                    .background(filterIndex == index ? KSU.primary : KSU.surfaceContainerHigh)
+                                    .background(filterIndex == index ? KSU.primary : KSU.surfaceContainer)
                                     .clipShape(Capsule())
                             }
                             .buttonStyle(.plain)
@@ -35,85 +44,76 @@ struct SulogView: View {
                     .padding(.vertical, 2)
                 }
 
-                if filtered.isEmpty {
-                    KSUCard {
-                        Text("暂无日志")
-                            .font(.subheadline)
-                            .foregroundStyle(KSU.onSurfaceVariant)
-                            .frame(maxWidth: .infinity, alignment: .center)
-                            .padding(.vertical, 28)
-                    }
-                } else {
-                    KSUCard {
+                LazyVStack(spacing: 10) {
+                    if filtered.isEmpty {
+                        MiuixCard {
+                            Text("暂无日志")
+                                .font(.system(size: 14))
+                                .foregroundStyle(KSU.onSurfaceVariantSummary)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 28)
+                        }
+                    } else {
                         ForEach(filtered) { entry in
-                            SulogRow(entry: entry)
-                            if entry.id != filtered.last?.id {
-                                KSUSeparator(inset: 16)
-                            }
+                            SulogCard(entry: entry)
                         }
                     }
                 }
 
                 Text("以上为本地模拟数据 · 不会读取任何真实内核日志。")
-                    .font(.footnote)
-                    .foregroundStyle(KSU.onSurfaceVariant)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.top, 4)
+                    .font(.system(size: 12))
+                    .foregroundStyle(KSU.onSurfaceVariantSummary)
+                    .padding(.top, 2)
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
+            .padding(.horizontal, 12)
+            .padding(.top, 2)
             .padding(.bottom, 24)
         }
-        .background(KSU.background.ignoresSafeArea())
-        .navigationTitle("SU 日志")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button("清空") {
-                    entries = []
-                }
-                .foregroundStyle(KSU.primary)
-            }
-        }
+        .background(KSU.surface.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+        .navigationBarBackButtonHidden(true)
     }
 }
 
-private struct SulogRow: View {
+private struct SulogCard: View {
     let entry: SulogEntry
 
-    private var typeColor: Color {
+    private var tagBg: Color {
         switch entry.type {
-        case "Root execve": return KSU.primary
-        case "传统 SU": return Color(red: 0.13, green: 0.60, blue: 0.50)
-        case "授予 Root": return Color(red: 0.85, green: 0.45, blue: 0.12)
-        default: return KSU.onSurfaceVariant
+        case "Root execve": return KSU.tertiaryContainer.opacity(0.8)
+        case "授予 Root": return KSU.noticeBackground
+        case "传统 SU": return KSU.tertiaryContainer.opacity(0.8)
+        default: return KSU.secondaryContainer
+        }
+    }
+
+    private var tagFg: Color {
+        switch entry.type {
+        case "Root execve", "传统 SU": return KSU.onTertiaryContainer
+        case "授予 Root": return KSU.noticeText
+        default: return KSU.onSurfaceVariantSummary
         }
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                Text(entry.type)
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(typeColor)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(typeColor.opacity(0.14))
-                    .clipShape(Capsule())
-                Text(entry.app)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(KSU.onSurface)
-                Spacer()
-                Text(entry.time)
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(KSU.onSurfaceVariant)
+        MiuixCard {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    MiuixTag(label: entry.type, background: tagBg, foreground: tagFg)
+                    Text(entry.app)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(KSU.onSurface)
+                    Spacer()
+                    Text(entry.time)
+                        .font(.system(size: 12, weight: .medium).monospacedDigit())
+                        .foregroundStyle(KSU.onSurfaceVariantSummary)
+                }
+                Text("uid=\(entry.uid) · \(entry.detail)")
+                    .font(.system(size: 13))
+                    .foregroundStyle(KSU.onSurfaceVariantSummary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Text("uid=\(entry.uid) · \(entry.detail)")
-                .font(.caption)
-                .foregroundStyle(KSU.onSurfaceVariant)
-                .fixedSize(horizontal: false, vertical: true)
+            .padding(14)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
     }
 }
