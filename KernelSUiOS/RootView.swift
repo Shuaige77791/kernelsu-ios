@@ -3,6 +3,7 @@ import SwiftUI
 struct RootView: View {
     @State private var selection: KSUTab = .home
     @AppStorage("themeMode") private var themeMode: Int = 0
+    @AppStorage("automaticJailbreak") private var automaticJailbreak: Bool = false
 
     private var preferredScheme: ColorScheme? {
         if themeMode == 1 { return .light }
@@ -14,17 +15,14 @@ struct RootView: View {
         Group {
             switch selection {
             case .home:
-                NavigationStack { HomeView() }
+                NavigationStack { HomeView(tabSelection: $selection) }
             case .superuser:
-                NavigationStack { SuperUserView() }
+                NavigationStack { SuperUserView(tabSelection: $selection) }
             case .module:
-                NavigationStack { ModuleView() }
+                NavigationStack { ModuleView(tabSelection: $selection) }
             case .settings:
-                NavigationStack { SettingsView() }
+                NavigationStack { SettingsView(tabSelection: $selection) }
             }
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            MiuixTabBar(selection: $selection)
         }
         .background(KSU.surface.ignoresSafeArea())
         .preferredColorScheme(preferredScheme)

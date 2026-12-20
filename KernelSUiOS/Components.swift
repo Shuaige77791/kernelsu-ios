@@ -298,6 +298,99 @@ struct MiuixSearchField: View {
     }
 }
 
+// MARK: - Group label / FAB / field / console
+
+struct MiuixGroupLabel: View {
+    let text: String
+
+    init(_ text: String) {
+        self.text = text
+    }
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 14, weight: .semibold))
+            .foregroundStyle(KSU.onSurfaceVariantSummary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 6)
+            .padding(.top, 4)
+    }
+}
+
+struct GlassFABButton: View {
+    let systemImage: String
+    var tint: Color = KSU.primary
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundStyle(tint)
+                .frame(width: 56, height: 56)
+                .background(
+                    ZStack {
+                        Circle().fill(.ultraThinMaterial)
+                        Circle().fill(KSU.glassStrong)
+                    }
+                )
+                .overlay(Circle().stroke(KSU.glassStroke, lineWidth: 0.8))
+                .clipShape(Circle())
+                .shadow(color: Color.black.opacity(0.18), radius: 12, x: 0, y: 4)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// EditText used in TemplateEditor / Profile config.
+struct MiuixField: View {
+    let label: String
+    @Binding var text: String
+    var disabled: Bool = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label.uppercased())
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(KSU.onSurfaceVariantSummary)
+            TextField("", text: $text)
+                .font(.system(size: 16))
+                .foregroundStyle(KSU.onSurface)
+                .tint(KSU.primary)
+                .disabled(disabled)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 11)
+                .background(KSU.surfaceContainerHigh)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+    }
+}
+
+/// Monospace terminal-like console used by Flash / ExecuteAction / ScriptRun.
+struct MiuixConsole: View {
+    let lines: [String]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                    Text(line)
+                        .font(.system(size: 12, design: .monospaced))
+                        .foregroundStyle(Color(white: 0.88))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .textSelection(.enabled)
+                }
+            }
+            .padding(12)
+        }
+        .frame(maxWidth: .infinity, minHeight: 150, maxHeight: 280)
+        .background(Color(red: 0.09, green: 0.09, blue: 0.10))
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+}
+
 // MARK: - Floating glass navigation bar (Miuix GlassNavigationBar)
 
 enum KSUTab: Int, CaseIterable, Identifiable {

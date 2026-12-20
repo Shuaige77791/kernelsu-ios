@@ -1,13 +1,17 @@
 import SwiftUI
 
 struct HomeView: View {
+    @Binding var tabSelection: KSUTab
     @State private var mockAlert: String? = nil
+    @State private var showInstall: Bool = false
 
     var body: some View {
         ScrollView {
             VStack(spacing: 12) {
                 MiuixTopBar("KernelSU") {
                     Menu {
+                        Button("安装 KernelSU") { showInstall = true }
+                        Divider()
                         Button("重启") { mockAlert = "重启" }
                         Button("软重启") { mockAlert = "软重启" }
                         Button("重启到 Recovery") { mockAlert = "重启到 Recovery" }
@@ -19,7 +23,12 @@ struct HomeView: View {
 
                 MiuixNoticeCard(text: "自 v3.0.0 起 GKI 工作模式将仅用于测试环境，我们不建议用于日常使用，也不再提供镜像文件")
 
-                StatusCard()
+                NavigationLink {
+                    InstallView()
+                } label: {
+                    StatusCard()
+                }
+                .buttonStyle(.plain)
 
                 MiuixCard {
                     VStack(alignment: .leading, spacing: 24) {
@@ -60,7 +69,13 @@ struct HomeView: View {
             .padding(.bottom, 16)
         }
         .background(KSU.surface.ignoresSafeArea())
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            MiuixTabBar(selection: $tabSelection)
+        }
         .toolbar(.hidden, for: .navigationBar)
+        .navigationDestination(isPresented: $showInstall) {
+            InstallView()
+        }
         .alert("仅界面演示", isPresented: Binding(
             get: { mockAlert != nil },
             set: { if !$0 { mockAlert = nil } }

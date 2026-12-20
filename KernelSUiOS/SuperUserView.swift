@@ -1,25 +1,33 @@
 import SwiftUI
 
 struct SuperUserView: View {
+    @Binding var tabSelection: KSUTab
     @State private var apps: [SuperUserApp] = SuperUserApp.mock
     @State private var query: String = ""
     @State private var showSearch: Bool = false
-    @State private var profileAppID: UUID? = nil
+    @State private var sortIndex: Int = 0
+    @State private var sortReversed: Bool = false
     @State private var mockAlert: String? = nil
+
+    private let sortTitles = ["按名称", "按包名", "按安装时间", "按更新时间"]
 
     private var filtered: [SuperUserApp] {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        if q.isEmpty { return apps }
-        return apps.filter {
-            $0.name.localizedCaseInsensitiveContains(q) || $0.package.localizedCaseInsensitiveContains(q)
+        let base: [SuperUserApp]
+        if q.isEmpty {
+            base = apps
+        } else {
+            base = apps.filter {
+                $0.name.localizedCaseInsensitiveContains(q) || $0.package.localizedCaseInsensitiveContains(q)
+            }
         }
-    }
-
-    private var profileBinding: Binding<SuperUserApp?> {
-        Binding(
-            get: { apps.first(where: { $0.id == profileAppID }) },
-            set: { if $0 == nil { profileAppID = nil } }
-        )
+        let sorted: [SuperUserApp]
+        switch sortIndex {
+        case 1: sorted = base.sorted { $0.package < $1.package }
+        case 2, 3: sorted = Array(base.reversed())
+        default: sorted = base.sorted { $0.name < $1.name }
+        }
+        return sortReversed ? Array(sorted.reversed()) : sorted
     }
 
     var body: some View {
@@ -46,8 +54,22 @@ struct SuperUserView: View {
                                 if !showSearch { query = "" }
                             }
                         }
-                        GlassIconButton(systemImage: "arrow.up.arrow.down") {
-                            mockAlert = "排序"
+                        Menu {
+                            ForEach(sortTitles.indices, id: \.self) { index in
+                                Button {
+                                    sortIndex = index
+                                } label: {
+                                    if sortIndex == index {
+                                        Label(sortTitles[index], systemImage: "checkmark")
+                                    } else {
+                                        Text(sortTitles[index])
+                                    }
+                                }
+                            }
+                            Divider()
+                            Button(sortReversed ? "取消倒序" : "倒序") { sortReversed.toggle() }
+                        } label: {
+                            GlassIconLabel(systemImage: "arrow.up.arrow.down")
                         }
                     }
                 }
@@ -69,8 +91,8 @@ struct SuperUserView: View {
                         }
                     } else {
                         ForEach(filtered) { app in
-                            Button {
-                                profileAppID = app.id
+                            NavigationLink {
+                                AppProfileView(apps: $apps, appID: app.id)
                             } label: {
                                 GroupItemRow(app: app)
                             }
@@ -79,7 +101,7 @@ struct SuperUserView: View {
                     }
                 }
 
-                Text("以上为本地模拟数据，不会授予任何真实权限。")
+                Text("已授权 \(apps.filter { $0.granted }.count) / \(apps.count) 个应用 · 以上为本地模拟数据，不会授予任何真实权限。")
                     .font(.system(size: 12))
                     .foregroundStyle(KSU.onSurfaceVariantSummary)
                     .padding(.top, 2)
@@ -89,10 +111,10 @@ struct SuperUserView: View {
             .padding(.bottom, 16)
         }
         .background(KSU.surface.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
-        .sheet(item: profileBinding) { app in
-            AppProfileSheet(apps: $apps, appID: app.id)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            MiuixTabBar(selection: $tabSelection)
         }
+        .toolbar(.hidden, for: .navigationBar)
         .alert("仅界面演示", isPresented: Binding(
             get: { mockAlert != nil },
             set: { if !$0 { mockAlert = nil } }
@@ -104,20 +126,30 @@ struct SuperUserView: View {
     }
 }
 
+struct AppIconView: View {
+    let symbol: String
+    let color: Color
+    var size: CGFloat = 48
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
+                .fill(color)
+                .frame(width: size, height: size)
+            Image(systemName: symbol)
+                .font(.system(size: size * 0.44, weight: .semibold))
+                .foregroundStyle(.white)
+        }
+    }
+}
+
 private struct GroupItemRow: View {
     let app: SuperUserApp
 
     var body: some View {
         MiuixCard {
             HStack(spacing: 10) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(app.color)
-                        .frame(width: 48, height: 48)
-                    Image(systemName: app.symbol)
-                        .font(.system(size: 21, weight: .semibold))
-                        .foregroundStyle(.white)
-                }
+                AppIconView(symbol: app.symbol, color: app.color, size: 48)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(app.name)
                         .font(.system(size: 16, weight: .semibold))
@@ -152,82 +184,5 @@ private struct GroupItemRow: View {
             .padding(.trailing, 16)
             .padding(.vertical, 8)
         }
-    }
-}
-
-private struct AppProfileSheet: View {
-    @Binding var apps: [SuperUserApp]
-    let appID: UUID
-    @Environment(\.dismiss) private var dismiss
-    @State private var customProfile: Bool = false
-    @State private var umount: Bool = false
-
-    private var app: SuperUserApp? {
-        apps.first(where: { $0.id == appID })
-    }
-
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 12) {
-                HStack(spacing: 10) {
-                    Text(app?.name ?? "App Profile")
-                        .font(.system(size: 28, weight: .bold))
-                        .foregroundStyle(KSU.onSurface)
-                    Spacer()
-                    Button("完成") { dismiss() }
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(KSU.primary)
-                }
-                .padding(.top, 8)
-
-                if let app {
-                    HStack(spacing: 12) {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .fill(app.color)
-                                .frame(width: 48, height: 48)
-                            Image(systemName: app.symbol)
-                                .font(.system(size: 21, weight: .semibold))
-                                .foregroundStyle(.white)
-                        }
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(app.name)
-                                .font(.system(size: 16, weight: .semibold))
-                                .foregroundStyle(KSU.onSurface)
-                            Text(app.package)
-                                .font(.system(size: 12, weight: .medium))
-                                .foregroundStyle(KSU.onSurfaceVariantSummary)
-                        }
-                        Spacer()
-                    }
-                    .padding(12)
-                    .background(KSU.surfaceContainer)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-
-                    MiuixCard {
-                        MiuixSwitchRow(
-                            title: "允许超级用户",
-                            summary: "授予该应用 Root 权限",
-                            isOn: Binding(
-                                get: { apps.first(where: { $0.id == appID })?.granted ?? false },
-                                set: { newValue in
-                                    if let index = apps.firstIndex(where: { $0.id == appID }) {
-                                        apps[index].granted = newValue
-                                    }
-                                }
-                            )
-                        )
-                        MiuixSwitchRow(title: "自定义 App Profile", summary: "为该应用单独设置挂载与 SELinux 规则", isOn: $customProfile)
-                        MiuixSwitchRow(title: "卸载模块", summary: "为本应用还原被模块修改过的文件", isOn: $umount)
-                    }
-
-                    MiuixNoticeCard(text: "仅界面演示：所有开关均为本地模拟，不会对任何应用生效。")
-                }
-            }
-            .padding(.horizontal, 12)
-            .padding(.bottom, 20)
-        }
-        .background(KSU.surface.ignoresSafeArea())
-        .presentationDetents([.medium, .large])
     }
 }
